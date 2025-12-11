@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  DELETED
+}
+
+enum StaffRole {
+  ADMIN
+  MANAGER
+  RECEPTIONIST
+}
+
+enum CourseLevel {
+  BEGINNER
+  ELEMENTARY
+  INTERMEDIATE
+  UPPER_INTERMEDIATE
+  ADVANCED
+  IELTS
+  KIDS
+}
+
+enum WeekDays {
+  ODD_DAYS  
+  EVEN_DAYS 
+  EVERYDAY  
+  WEEKEND   
+}
+
+model Branch {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  address   String
+  phone     String?
+  status    Status   @default(ACTIVE)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rooms         Room[]
+  courses       Course[]
+  groups        Group[]
+  teachers      Teacher[]
+  students      Student[]
+  staffs        Staff[]
+  
+  teacherGroups TeacherGroup[]
+  studentGroups StudentGroup[]
+
+  @@map("branches")
+}
+
+model Room {
+  id        Int      @id @default(autoincrement())
+  name      String
+  capacity  Int      
+  
+  branchId  Int
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  
+  groups    Group[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([name, branchId]) 
+  @@map("rooms")
+}
+
+model Course {
+  id            Int         @id @default(autoincrement())
+  name          String
+  price         Decimal     @db.Decimal(10, 2) 
+  durationMonth Int         
+  level         CourseLevel
+  
+  branchId      Int
+  branch        Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  
+  groups        Group[]
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([name, branchId])
+  @@map("courses")
+}
+
+model Group {
+  id              Int       @id @default(autoincrement())
+  name            String    
+  
+  lessonStartTime String   
+  lessonEndTime   String    
+  days            WeekDays  @default(ODD_DAYS)
+  
+  startDate       DateTime  @db.Date
+  endDate         DateTime  @db.Date
+  status          Status    @default(ACTIVE)
+
+
+  branchId        Int
+  branch          Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  courseId        Int
+  course          Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  roomId          Int?
+  room            Room?     @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  teacherGroups   TeacherGroup[]
+  studentGroups   StudentGroup[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([name, branchId])
+  @@map("groups")
+}
+
+model Teacher {
+  id          Int      @id @default(autoincrement())
+  fullName    String
+  phone       String   @unique
+  password    String   
+  
+  balance     Decimal  @default(0) @db.Decimal(10, 2)
+  status      Status   @default(ACTIVE)
+  birthDate   DateTime? @db.Date
+
+  branchId    Int
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  
+  teacherGroups TeacherGroup[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("teachers")
+}
+
+model TeacherGroup {
+  id        Int      @id @default(autoincrement())
+  
+  teacherId Int
+  teacher   Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  
+  groupId   Int
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  branchId  Int
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  
+  isMain    Boolean  @default(true) 
+  
+  createdAt DateTime @default(now())
+
+  @@unique([teacherId, groupId]) 
+  @@map("teacher_groups")
+}
+
+
+model Student {
+  id          Int      @id @default(autoincrement())
+  fullName    String
+  phone       String   @unique
+  password    String?  
+  
+  balance     Decimal  @default(0) @db.Decimal(10, 2) 
+  status      Status   @default(ACTIVE)
+  birthDate   DateTime? @db.Date
+
+  branchId    Int
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  
+  studentGroups StudentGroup[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("students")
+}
+
+model StudentGroup {
+  id        Int      @id @default(autoincrement())
+  
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  groupId   Int
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  branchId  Int
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  
+  status    Status   @default(ACTIVE) 
+  joinedAt  DateTime @default(now())  
+
+  @@unique([studentId, groupId]) 
+  @@map("student_groups")
+}
+
+model Staff {
+  id          Int       @id @default(autoincrement())
+  fullName    String
+  phone       String    @unique
+  password    String
+  role        StaffRole
+  status      Status    @default(ACTIVE)
+
+  branchId    Int
+  branch      Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("staffs")
+}
